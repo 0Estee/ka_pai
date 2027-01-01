@@ -93,7 +93,7 @@ for (const ext of ['wasm','pck']) {
     fs.writeFileSync(out+'/'+src,data);
     parts.push({src,size:data.length});
   }
-  manifest[name]={size:file.length,parts};
+  manifest[name]={size:file.length,chunkSize:step,parts};
 }
 for (const ext of ['js','audio.worklet.js','audio.position.worklet.js']) {
   copy(work+'/game.'+ext,out+'/game.'+ext);
