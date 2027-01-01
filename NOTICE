@@ -8,7 +8,7 @@ Copyright (C) 2026 0Estee <336826483+0Estee@users.noreply.github.com>
 默示担保 —— 详见 LICENSE。
 
 获取源码：https://github.com/0Estee/ka_pai
-（对应版本以仓库里的版本号 tag / 分支为准；dist/ 下的安装包与同版本源码同一提交）
+（对应版本以仓库里的版本号 tag / 分支为准；新版安装包见 GitHub Releases）
 
 网络交互（AGPL 第 13 条）
 ------------------------
@@ -29,8 +29,9 @@ third_party/ 下的代码各自适用自己的许可证，本项目的 AGPL 不�
   * 网页端 react / react-dom（MIT）、pixi.js（MIT）、vite（MIT）等
   * 联机服务端 Cloudflare Workers 运行时（wrangler，MIT/Apache-2.0）
 
-字体：本项目**不打包**任何字体文件，界面使用系统字体（Windows 微软雅黑 /
-Android 默认字体），因此不涉及字体授权分发。
+字体：Android 版使用系统字体。Godot 网页版使用 Noto Sans SC，
+Copyright 2014-2021 Adobe (http://www.adobe.com/), with Reserved Font Name 'Source'。
+SIL Open Font License 1.1 全文随网页包以 OFL.txt 提供。
 
 商业授权
 --------

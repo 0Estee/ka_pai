@@ -1,6 +1,7 @@
-#  构建/下载的工具链（347 MB、1.1 万个文件）
-# 由 tools/setup-android-sdk.ps1 下载；丢了重下即可
+#  工具链（Godot/JDK/Android SDK）与临时文件：都在工程目录里，不进 git
+#  C 盘不留工作文件（作者 2026-11 要求）：丢了重下即可
 .toolchain/
+.tmp/
 
 #  生成物：都能用一条命令重做 
 # dist/          **不忽略**：APK 是交付物，每次构建完连它一起提交（作者 2026-10 要求）
@@ -46,3 +47,22 @@ cloudflare/assets/
 # 部署用的本地 token（绝不提交）
 .cf-token
 .gh-token
+
+#  重构：Web 端（React + PixiJS）
+web/node_modules/
+web/dist/
+web/e2e/.chrome-profile/
+
+#  重构：Godot 端（导入缓存与 user:// 数据）
+godot/.godot/
+godot/Godot/
+godot/build/
+
+#  Agent 本地脚手架（卡表规格草稿 / 编辑器配置 / 临时脚本）
+.card-spec/
+.claude/
+tools/tmp/
+
+# 构建时由 tools/build-apk-godot.mjs 从根目录拷进 Godot 工程（随 APK 分发）
+godot/LICENSE.txt
+godot/NOTICE.txt

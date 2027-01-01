@@ -1,0 +1,215 @@
+{
+  "U32": [
+    {
+      "op": "damage",
+      "amount": 3,
+      "target": {
+        "kind": "chosenEnemyTarget",
+        "prompt": "选择敌方单位或敌方国王"
+      }
+    },
+    {
+      "op": "modifyStats",
+      "atk": 0,
+      "maxHp": -3,
+      "target": {
+        "kind": "chosenEnemyUnit"
+      }
+    }
+  ],
+  "U33": [
+    {
+      "op": "damage",
+      "amount": 2,
+      "target": {
+        "kind": "chosenEnemyTarget",
+        "prompt": "选择敌方单位或敌方国王"
+      }
+    },
+    {
+      "op": "modifyStats",
+      "atk": -2,
+      "target": {
+        "kind": "chosenEnemyUnit"
+      }
+    }
+  ],
+  "U143": [
+    {
+      "op": "buffAtk",
+      "amount": 2,
+      "target": {
+        "kind": "chosenOwnUnit",
+        "prompt": "选择一名队友"
+      }
+    },
+    {
+      "op": "buffMaxHp",
+      "amount": 2,
+      "target": {
+        "kind": "chosenOwnUnit"
+      }
+    }
+  ],
+  "U155": [
+    {
+      "op": "buffAtk",
+      "amount": 1,
+      "target": {
+        "kind": "chosenOwnUnit",
+        "prompt": "选择一名队友"
+      }
+    },
+    {
+      "op": "buffMaxHp",
+      "amount": 2,
+      "target": {
+        "kind": "chosenOwnUnit"
+      }
+    }
+  ],
+  "U206": [
+    {
+      "op": "grantKeyword",
+      "keyword": "disease",
+      "target": {
+        "kind": "chosenOwnUnit",
+        "prompt": "选择一名队友"
+      }
+    },
+    {
+      "op": "extraAttack",
+      "target": {
+        "kind": "chosenOwnUnit"
+      }
+    }
+  ],
+  "U209": [
+    {
+      "op": "modifyStats",
+      "atk": 3,
+      "maxHp": 3,
+      "target": {
+        "kind": "chosenOwnUnit",
+        "prompt": "选择一名队友"
+      }
+    },
+    {
+      "op": "grantKeyword",
+      "keyword": "combo",
+      "target": {
+        "kind": "chosenOwnUnit"
+      }
+    },
+    {
+      "op": "grantKeyword",
+      "keyword": "poison",
+      "x": 0,
+      "target": {
+        "kind": "chosenOwnUnit"
+      }
+    },
+    {
+      "op": "seal",
+      "target": {
+        "kind": "chosenOwnUnit"
+      }
+    }
+  ],
+  "U323": [
+    {
+      "op": "grantKeyword",
+      "keyword": "armor",
+      "x": 1,
+      "target": {
+        "kind": "chosenOwnUnit",
+        "prompt": "选择一名队友"
+      }
+    },
+    {
+      "op": "buffMaxHp",
+      "amount": 2,
+      "target": {
+        "kind": "chosenOwnUnit"
+      }
+    }
+  ],
+  "U326": [
+    {
+      "op": "grantKeyword",
+      "keyword": "armor",
+      "x": 1,
+      "target": {
+        "kind": "chosenOwnUnit",
+        "prompt": "选择一名队友"
+      }
+    },
+    {
+      "op": "grantKeyword",
+      "keyword": "blessing",
+      "x": 2,
+      "target": {
+        "kind": "chosenOwnUnit"
+      }
+    }
+  ],
+  "U330": [
+    {
+      "op": "buffAtk",
+      "amount": 2,
+      "target": {
+        "kind": "chosenOwnUnit",
+        "prompt": "选择一名队友"
+      }
+    },
+    {
+      "op": "buffMaxHp",
+      "amount": 2,
+      "target": {
+        "kind": "chosenOwnUnit"
+      }
+    }
+  ],
+  "U334": [
+    {
+      "op": "modifyStats",
+      "atk": -1,
+      "maxHp": -2,
+      "target": {
+        "kind": "chosenEnemyUnit",
+        "filter": {
+          "spellTargetable": true
+        },
+        "prompt": "选择一名敌人"
+      }
+    },
+    {
+      "op": "destroy",
+      "target": {
+        "kind": "chosenEnemyUnit",
+        "filter": {
+          "lane": "water",
+          "spellTargetable": true
+        }
+      }
+    }
+  ],
+  "U387": [
+    {
+      "op": "grantKeyword",
+      "keyword": "armor",
+      "x": 1,
+      "target": {
+        "kind": "chosenOwnUnit",
+        "prompt": "选择一名队友"
+      }
+    },
+    {
+      "op": "buffMaxHp",
+      "amount": 2,
+      "target": {
+        "kind": "chosenOwnUnit"
+      }
+    }
+  ]
+}

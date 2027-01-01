@@ -86,7 +86,13 @@ function duelUnits(state, ctx, a, b) {
  * ctx: { state, source, controller, card, chosenLane, chosenTargetUid, api }
  */
 export function* execActions(state, ctx, actions) {
+  // A drop preselects only the first independent target. Compound children share their parent.
+  let consumed = false;
   for (const action of actions || []) {
+    if (['chosenEnemyUnit', 'chosenOwnUnit', 'chosenAnyUnit', 'chosenEnemyTarget', 'chosenEnemyFront'].includes(action.target?.kind)) {
+      if (consumed) ctx = { ...ctx, chosenTargetUid: null, chosenTargetIsKing: false, chosenTargetKingSide: undefined };
+      consumed = true;
+    }
     yield* execAction(state, ctx, action);
   }
 }

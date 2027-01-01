@@ -1,8 +1,19 @@
 # 王座交锋（原名：卡牌对战原型）
 
-一个四路线路制手机卡牌游戏。当前状态：**规则引擎完成 + 移动端界面可玩 + 可构建安装的 APK**。
+当前主版本为 **Godot 0.85.0**。安卓和浏览器使用同一份游戏工程，包含普通对局、强化模式、靶场、回放、战报和联机入口。
 
----
+[在线游玩](https://wangzuo.icu/) · [安卓安装包与校验值](https://github.com/0Estee/ka_pai/releases/tag/v0.85.0) · [本版更新](docs/release-0.85.0.md)
+
+### 运行当前版本
+
+- 导入 godot/project.godot，使用 Godot 4.7.2 运行。安卓导出见 [构建说明](docs/构建APK-Godot端.md)。
+- 网页版需要 Godot 4.7.2 单线程 Web 发布模板、Node.js 和 curl。运行 node tools/build-godot-site.mjs。可通过环境变量 GODOT 指定可执行文件。首次构建会下载并核验 Noto Sans SC 及字体许可。
+- 使用静态服务器预览 cloudflare/assets，正式部署在 cloudflare 目录执行 npx wrangler deploy。主入口加载 Godot，/classic 保留旧版。单独运行 tools/build-online.mjs 只会构建旧版。
+- 安卓安装包由 GitHub Releases 分发，dist 下的历史安装包仅供归档。
+
+## 旧版与历史记录
+
+以下是旧版 JS 客户端和重构期间的设计及验证记录。当前发布入口及构建方式见上文。
 
 ## 项目结构
 
@@ -595,13 +606,56 @@ Java 能编进 APK。**跨设备能不能连上，只能你实测。**
    ⚠️ 之前几轮报过 46.7% / 52.3% / 54.0%，那是 300 局的抽样波动；判趋势请用 ≥800 局。
 3. 决定正式游戏名（改 `android/app/res/values/strings.xml` 后重新构建 APK）
 
+## 重构分支（手机端 Godot · 网页端 React + PixiJS）
+
+重构期间的目录和测试命令如下。
+
+### 目录
+
+| 目录 | 内容 |
+| --- | --- |
+| `godot/` | 手机端：Godot 4 工程。`scripts/engine/kp_game.gd` 是规则引擎的 GDScript 移植（与 `engine/src` 逐字节对拍一致），`scripts/ai/kp_ai.gd` 是 AI 移植（5 档难度） |
+| `web/` | 网页端：Vite + React 19 + PixiJS 8。`src/engine/bridge.ts` 通过 alias **原样复用** `engine/src` 与 `app/js`，不复制规则 |
+| `data/`, `godot/data/` | 由 `tools/export-rules-json.mjs` 导出的规则/卡表 JSON（Godot 侧读这个，不再解析 JS） |
+| `tools/parity/` | JS ↔ GDScript 对拍数据生成器（规则 12 局 / AI 决策 6 局） |
+| `third_party/` | Card Combat Engine、GUT 的留存副本，**只作参考，不参与构建**（见 `docs/重构决策-0001-卡牌战斗引擎.md`） |
+
+### 跑测试
+
+```bash
+# 规则引擎（旧版，229 条）
+node engine/test/smoke.mjs
+
+# Godot 侧：统一用 tools/godot.mjs 启动（路径与临时目录都在工程内，不往 C 盘写东西）
+node tools/godot.mjs --headless --path godot --script res://tests/smoke.gd      # 规则冒烟
+node tools/godot.mjs --headless --path godot --script res://tests/choices.gd    # 选项挂起
+node tools/godot.mjs --headless --path godot --script res://tests/parity.gd     # 与 JS 规则对拍
+node tools/godot.mjs --headless --path godot --script res://tests/ai.gd         # AI 回归
+node tools/godot.mjs --headless --path godot --script res://tests/ai-parity.gd  # AI 决策对拍
+node tools/godot.mjs --headless --path godot --script res://tests/ui_pages.gd   # 设置/回放/联机三页
+node tools/godot.mjs --headless --path godot --script res://tests/ui_qa.gd      # 界面越界/截断
+# 截图（必须开窗口，--headless 截不到图）
+node tools/godot.mjs --path godot --resolution 720x1280 --script res://tests/ui_shots.gd -- --out E:/ka_pai/shots
+
+# 网页端：类型检查 + 构建 + 无头浏览器冒烟
+cd web && node node_modules/typescript/bin/tsc --noEmit && node node_modules/vite/bin/vite.js build
+node web/e2e/smoke.mjs
+```
+
+### 现状（2026-11-07）
+
+- **规则层等价已证实**：12 个种子 / 901 步、6 局 AI 决策 / 478 步，两边状态摘要逐字节相同。对拍过程中查出并修掉旧版 `app/js/ai.js` 的一个真 bug（`BASE` 缺 `defense` → 打分 NaN → AI 从来不自己挑锦囊目标）。
+- **Godot 端**：引擎 + AI + 界面都齐了 —— 光球环形首页、对局屏（出牌飞行/进场/阵亡/对手出牌演出）、设置/回放/联机三页；Android 导出预设与调试签名已打通，`dist/ka-pai-<版本>-godot.apk` 可直接安装（见 `docs/构建APK-Godot端.md`）。回放只录「种子 + 人类侧动作」，几 KB 一份。
+- **网页端**：首页 / 对局 / 强化工坊三屏可玩，含卡牌详情弹窗、战斗演出（飘字/光环/横幅）、强化·精通与存档（`localStorage` 键 `kp.web.profile.v1`）。旧版的回放、联机、观战、靶场、账号云存档都还没有。
+
 ## 许可
 
 本项目以 **GNU Affero 通用公共许可证第 3 版（AGPL-3.0-only）** 发布：全文见 [LICENSE](LICENSE)，版权与第三方组件说明见 [NOTICE](NOTICE)。
 
 - 你可以自由使用、修改、分发，**包括商用**；条件是分发（以及通过网络提供服务）时，必须同样以 AGPL-3.0 提供完整源码。
 - 用了本项目的规则引擎、又把它做成在线服务：AGPL 第 13 条要求向用户提供获取源码的途径。本仓库的联机服务端源码就在 `cloudflare/` 里，接受同一许可。
-- 界面**不打包字体**，使用系统字体，不涉及字体再分发。
+- `third_party/` 是第三方代码，各自适用自己的许可（GUT: MIT；Card Combat Engine: AGPLv3 或商业双授权，仅作参考保留、不参与构建），不受本项目许可覆盖。
+- 安卓使用系统字体。Godot 网页版随包提供 Noto Sans SC 和 [SIL OFL 1.1 许可](https://wangzuo.icu/OFL.txt)。
 - 如需以 AGPL 之外的条款（例如闭源发行）使用，需与作者另行协商授权。
 
 版权归作者所有：Copyright (C) 2026 0Estee。

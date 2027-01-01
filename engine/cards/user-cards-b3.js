@@ -233,21 +233,29 @@ export const USER_CARDS_B3 = [
     "text": "造成3点伤害；使那名单位的生命上限减少3",
     "actions": [
       {
-        "op": "damage",
-        "amount": 3,
+        "op": "compound",
         "target": {
           "kind": "chosenEnemyTarget",
           "prompt": "选择敌方单位或敌方国王"
-        }
-      },
-      {
-        "op": "modifyStats",
-        "atk": 0,
-        "maxHp": -3,
-        "target": {
-          "kind": "chosenEnemyUnit",
-          "prompt": "选择那名单位"
-        }
+        },
+        "actions": [
+          {
+            "op": "damage",
+            "amount": 3,
+            "target": {
+              "kind": "compoundTarget"
+            }
+          },
+          {
+            "op": "modifyStats",
+            "atk": 0,
+            "maxHp": -3,
+            "target": {
+              "kind": "compoundTarget",
+              "unitOnly": true
+            }
+          }
+        ]
       }
     ]
   },
@@ -260,20 +268,28 @@ export const USER_CARDS_B3 = [
     "text": "造成2点伤害,受到此伤害的敌人获-2⚔",
     "actions": [
       {
-        "op": "damage",
-        "amount": 2,
+        "op": "compound",
         "target": {
           "kind": "chosenEnemyTarget",
           "prompt": "选择敌方单位或敌方国王"
-        }
-      },
-      {
-        "op": "modifyStats",
-        "atk": -2,
-        "target": {
-          "kind": "chosenEnemyUnit",
-          "prompt": "选择那名敌人"
-        }
+        },
+        "actions": [
+          {
+            "op": "damage",
+            "amount": 2,
+            "target": {
+              "kind": "compoundTarget"
+            }
+          },
+          {
+            "op": "modifyStats",
+            "atk": -2,
+            "target": {
+              "kind": "compoundTarget",
+              "unitOnly": true
+            }
+          }
+        ]
       }
     ]
   },
@@ -1053,19 +1069,27 @@ export const USER_CARDS_B3 = [
     "text": "一名队友获+2⚔+2♥",
     "actions": [
       {
-        "op": "buffAtk",
-        "amount": 2,
+        "op": "compound",
         "target": {
           "kind": "chosenOwnUnit",
           "prompt": "选择一名队友"
-        }
-      },
-      {
-        "op": "buffMaxHp",
-        "amount": 2,
-        "target": {
-          "kind": "chosenOwnUnit"
-        }
+        },
+        "actions": [
+          {
+            "op": "buffAtk",
+            "amount": 2,
+            "target": {
+              "kind": "compoundTarget"
+            }
+          },
+          {
+            "op": "buffMaxHp",
+            "amount": 2,
+            "target": {
+              "kind": "compoundTarget"
+            }
+          }
+        ]
       }
     ]
   },
@@ -1185,19 +1209,27 @@ export const USER_CARDS_B3 = [
     "text": "一名队友获得+1⚔+2♥",
     "actions": [
       {
-        "op": "buffAtk",
-        "amount": 1,
+        "op": "compound",
         "target": {
           "kind": "chosenOwnUnit",
           "prompt": "选择一名队友"
-        }
-      },
-      {
-        "op": "buffMaxHp",
-        "amount": 2,
-        "target": {
-          "kind": "chosenOwnUnit"
-        }
+        },
+        "actions": [
+          {
+            "op": "buffAtk",
+            "amount": 1,
+            "target": {
+              "kind": "compoundTarget"
+            }
+          },
+          {
+            "op": "buffMaxHp",
+            "amount": 2,
+            "target": {
+              "kind": "compoundTarget"
+            }
+          }
+        ]
       }
     ]
   },
@@ -1442,18 +1474,26 @@ export const USER_CARDS_B3 = [
     "text": "一名队友获得疾病,并额外攻击一次",
     "actions": [
       {
-        "op": "grantKeyword",
-        "keyword": "disease",
+        "op": "compound",
         "target": {
           "kind": "chosenOwnUnit",
           "prompt": "选择一名队友"
-        }
-      },
-      {
-        "op": "extraAttack",
-        "target": {
-          "kind": "chosenOwnUnit"
-        }
+        },
+        "actions": [
+          {
+            "op": "grantKeyword",
+            "keyword": "disease",
+            "target": {
+              "kind": "compoundTarget"
+            }
+          },
+          {
+            "op": "extraAttack",
+            "target": {
+              "kind": "compoundTarget"
+            }
+          }
+        ]
       }
     ]
   },
@@ -1511,37 +1551,42 @@ export const USER_CARDS_B3 = [
     "text": "一名队友获+3⚔+3♥；并获得组合与淬毒；清空其本身的异能",
     "actions": [
       {
-        "op": "modifyStats",
-        "atk": 3,
-        "maxHp": 3,
+        "op": "compound",
         "target": {
           "kind": "chosenOwnUnit",
           "prompt": "选择一名队友"
-        }
-      },
-      {
-        "op": "grantKeyword",
-        "keyword": "combo",
-        "target": {
-          "kind": "chosenOwnUnit",
-          "prompt": "选择一名队友"
-        }
-      },
-      {
-        "op": "grantKeyword",
-        "keyword": "poison",
-        "x": 0,
-        "target": {
-          "kind": "chosenOwnUnit",
-          "prompt": "选择一名队友"
-        }
-      },
-      {
-        "op": "seal",
-        "target": {
-          "kind": "chosenOwnUnit",
-          "prompt": "选择那名队友（清空其异能）"
-        }
+        },
+        "actions": [
+          {
+            "op": "modifyStats",
+            "atk": 3,
+            "maxHp": 3,
+            "target": {
+              "kind": "compoundTarget"
+            }
+          },
+          {
+            "op": "grantKeyword",
+            "keyword": "combo",
+            "target": {
+              "kind": "compoundTarget"
+            }
+          },
+          {
+            "op": "grantKeyword",
+            "keyword": "poison",
+            "x": 0,
+            "target": {
+              "kind": "compoundTarget"
+            }
+          },
+          {
+            "op": "seal",
+            "target": {
+              "kind": "compoundTarget"
+            }
+          }
+        ]
       }
     ]
   },
@@ -2165,20 +2210,28 @@ export const USER_CARDS_B3 = [
     "text": "一名队友获得装甲1；和+2♥",
     "actions": [
       {
-        "op": "grantKeyword",
-        "keyword": "armor",
-        "x": 1,
+        "op": "compound",
         "target": {
           "kind": "chosenOwnUnit",
           "prompt": "选择一名队友"
-        }
-      },
-      {
-        "op": "buffMaxHp",
-        "amount": 2,
-        "target": {
-          "kind": "chosenOwnUnit"
-        }
+        },
+        "actions": [
+          {
+            "op": "grantKeyword",
+            "keyword": "armor",
+            "x": 1,
+            "target": {
+              "kind": "compoundTarget"
+            }
+          },
+          {
+            "op": "buffMaxHp",
+            "amount": 2,
+            "target": {
+              "kind": "compoundTarget"
+            }
+          }
+        ]
       }
     ]
   },
@@ -2233,21 +2286,29 @@ export const USER_CARDS_B3 = [
     "text": "使一名队友获得:装甲1、祝福2",
     "actions": [
       {
-        "op": "grantKeyword",
-        "keyword": "armor",
-        "x": 1,
+        "op": "compound",
         "target": {
           "kind": "chosenOwnUnit",
           "prompt": "选择一名队友"
-        }
-      },
-      {
-        "op": "grantKeyword",
-        "keyword": "blessing",
-        "x": 2,
-        "target": {
-          "kind": "chosenOwnUnit"
-        }
+        },
+        "actions": [
+          {
+            "op": "grantKeyword",
+            "keyword": "armor",
+            "x": 1,
+            "target": {
+              "kind": "compoundTarget"
+            }
+          },
+          {
+            "op": "grantKeyword",
+            "keyword": "blessing",
+            "x": 2,
+            "target": {
+              "kind": "compoundTarget"
+            }
+          }
+        ]
       }
     ]
   },
@@ -2316,19 +2377,27 @@ export const USER_CARDS_B3 = [
     "text": "一名队友获得+2⚔+2♥",
     "actions": [
       {
-        "op": "buffAtk",
-        "amount": 2,
+        "op": "compound",
         "target": {
           "kind": "chosenOwnUnit",
           "prompt": "选择一名队友"
-        }
-      },
-      {
-        "op": "buffMaxHp",
-        "amount": 2,
-        "target": {
-          "kind": "chosenOwnUnit"
-        }
+        },
+        "actions": [
+          {
+            "op": "buffAtk",
+            "amount": 2,
+            "target": {
+              "kind": "compoundTarget"
+            }
+          },
+          {
+            "op": "buffMaxHp",
+            "amount": 2,
+            "target": {
+              "kind": "compoundTarget"
+            }
+          }
+        ]
       }
     ]
   },
@@ -2408,27 +2477,37 @@ export const USER_CARDS_B3 = [
     "text": "一名敌人获得-1⚔-2♥；如果其位于水路,消灭它",
     "actions": [
       {
-        "op": "modifyStats",
-        "atk": -1,
-        "maxHp": -2,
+        "op": "compound",
         "target": {
           "kind": "chosenEnemyUnit",
           "filter": {
             "spellTargetable": true
           },
           "prompt": "选择一名敌人"
-        }
-      },
-      {
-        "op": "destroy",
-        "target": {
-          "kind": "chosenEnemyUnit",
-          "filter": {
-            "lane": "water",
-            "spellTargetable": true
+        },
+        "actions": [
+          {
+            "op": "modifyStats",
+            "atk": -1,
+            "maxHp": -2,
+            "target": {
+              "kind": "compoundTarget",
+              "filter": {
+                "spellTargetable": true
+              }
+            }
           },
-          "prompt": "如果它是水路单位就消灭它"
-        }
+          {
+            "op": "destroy",
+            "target": {
+              "kind": "compoundTarget",
+              "filter": {
+                "lane": "water",
+                "spellTargetable": true
+              }
+            }
+          }
+        ]
       }
     ]
   },
@@ -2831,21 +2910,28 @@ export const USER_CARDS_B3 = [
     "text": "一名队友获得装甲1，并+2♥",
     "actions": [
       {
-        "op": "grantKeyword",
-        "keyword": "armor",
-        "x": 1,
+        "op": "compound",
         "target": {
           "kind": "chosenOwnUnit",
           "prompt": "选择一名队友"
-        }
-      },
-      {
-        "op": "buffMaxHp",
-        "amount": 2,
-        "target": {
-          "kind": "chosenOwnUnit",
-          "prompt": "选择一名队友"
-        }
+        },
+        "actions": [
+          {
+            "op": "grantKeyword",
+            "keyword": "armor",
+            "x": 1,
+            "target": {
+              "kind": "compoundTarget"
+            }
+          },
+          {
+            "op": "buffMaxHp",
+            "amount": 2,
+            "target": {
+              "kind": "compoundTarget"
+            }
+          }
+        ]
       }
     ]
   },

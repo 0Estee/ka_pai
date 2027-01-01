@@ -1,9 +1,5 @@
 /**
- * 测试卡牌库（占位用，即用即弃）
- *
- * ⚠️ 这不是正式卡牌设计。它的唯一目的是让规则引擎能跑起来并被验证。
- *    每个词条尽量各出一张卡，方便单独测试该词条的结算。
- *    你出正式卡牌时，直接替换本文件即可，引擎代码不用改。
+ * 实战与规则测试共用卡库。仅标有 legacy 的白板卡保留给测试和历史回放。
  *
  * ── 卡牌定义 schema ──────────────────────────────────────
  * 单位：
@@ -49,21 +45,13 @@ import { USER_CARDS_B3 } from './user-cards-b3.js';
 /** 作者设计的全部卡牌（第二批 U01~U17 + 第三批 U20~） */
 export const AUTHOR_CARDS = [...USER_CARDS, ...USER_CARDS_B3];
 
-/**
- * ⚠️ 这些是**引擎自检用的白板测试卡**（W01~W05 / K* / E*），不是正式卡牌。
- * 作者 2026-10-18 要求把白板测试卡从游戏里清干净 —— 但它们仍留在 cardLib 里，
- * 只为两件事：
- *   1. engine/test/smoke.mjs 用它们做「基础战斗数学」的基准对照；
- *   2. 老回放的 cardSetId 里含这些 id，删掉会让历史回放全部判成「卡牌库已变动」。
- * 所以给它们打上 legacy 标记：**不进工坊、不进牌库、不进 AI 强化池**，
- * 玩家在游戏里再也见不到它们（见 enhance.js 的 isForgeable 与 buildTestDeck）。
- */
+/** 旧卡保留原 ID 与顺序。W01–W04 仅供规则测试和历史回放。 */
 export const DEMO_CARDS = [
   // ── 白板（用于验证基础战斗数学）─────────────────────────
-  { id: 'W01', name: '白板新兵', type: 'unit', cost: 1, atk: 1, hp: 2, keywords: [] },
-  { id: 'W02', name: '白板卫士', type: 'unit', cost: 1, atk: 2, hp: 1, keywords: [] },
-  { id: 'W03', name: '白板重装', type: 'unit', cost: 3, atk: 2, hp: 4, keywords: [] },
-  { id: 'W04', name: '白板巨兽', type: 'unit', cost: 6, atk: 5, hp: 6, keywords: [] },
+  { id: 'W01', name: '白板新兵', type: 'unit', cost: 1, atk: 1, hp: 2, keywords: [], legacy: true },
+  { id: 'W02', name: '白板卫士', type: 'unit', cost: 1, atk: 2, hp: 1, keywords: [], legacy: true },
+  { id: 'W03', name: '白板重装', type: 'unit', cost: 3, atk: 2, hp: 4, keywords: [], legacy: true },
+  { id: 'W04', name: '白板巨兽', type: 'unit', cost: 6, atk: 5, hp: 6, keywords: [], legacy: true },
   { id: 'W05', name: '石墙', type: 'unit', cost: 1, atk: 0, hp: 4, keywords: [] },
 
   // ── 触发式词条 ───────────────────────────────────────────
@@ -135,11 +123,13 @@ export const DEMO_CARDS = [
   // ── 带异能的单位（验证 onPlay / onDeath / onDealDamage）──
   {
     id: 'E01', name: '斥候', type: 'unit', cost: 2, atk: 1, hp: 1,
+    text: '打出时，抽 1 张牌。',
     keywords: [],
     effects: [{ trigger: 'onPlay', actions: [{ op: 'draw', amount: 1 }] }],
   },
   {
     id: 'E02', name: '复仇亡魂', type: 'unit', cost: 3, atk: 2, hp: 2,
+    text: '被消灭时，对敌方国王造成 2 点伤害。',
     keywords: [],
     effects: [{
       trigger: 'onDeath',
@@ -148,6 +138,7 @@ export const DEMO_CARDS = [
   },
   {
     id: 'E03', name: '淬毒蜘蛛', type: 'unit', cost: 3, atk: 1, hp: 4,
+    text: '造成伤害后，选择一个敌方单位，对其造成 1 点伤害。',
     keywords: [],
     effects: [{
       trigger: 'onDealDamage',
@@ -156,20 +147,6 @@ export const DEMO_CARDS = [
   },
 ];
 
-/**
- * 给白板测试卡打上 legacy 标记。
- *
- * 打上之后：工坊不列（enhance.js 的 isForgeable）、AI 不强化、
- * 牌库不抽（buildTestDeck 只从 AUTHOR_CARDS 里取）—— 玩家在游戏里见不到它们。
- * 但 TEST_CARD_LIB 里仍然保留，engine/test/smoke.mjs 的白板基准与
- * 老回放的 cardSetId 都还要靠它们。
- */
-for (const c of DEMO_CARDS) c.legacy = true;
-
-/**
- * 最终卡牌库 = 引擎自检用的演示卡 + 作者设计的卡牌（user-cards.js）。
- * 界面与 AI 只认 TEST_CARDS，所以两边都能自动用上。
- */
 export const TEST_CARDS = [...DEMO_CARDS, ...AUTHOR_CARDS];
 
 /** 卡牌库：{ [id]: CardDef } */
@@ -211,12 +188,8 @@ function mixSeed(x) {
  * @param {number} seed 抽子集用的种子（应用内传当局种子）
  */
 export function buildTestDeck(size = 30, seed = 0) {
-  // 「令」= 令牌，带阵营的 = 超能力，都不进普通牌库。
-  // **白板测试卡（DEMO_CARDS）也不再进牌库**（作者 2026-10-18：清干净）。
-  const pool = AUTHOR_CARDS.filter((c) => !c.token && !c.faction);
-  if (pool.length === 0) return [];
-
-  const ids = pool.map((c) => c.id);
+  const ids = DECKABLE_CARDS.map((c) => c.id).sort();
+  if (!ids.length) return [];
   const rng = createRng(mixSeed(seed));
   shuffle(rng, ids);
 
@@ -230,10 +203,10 @@ export function buildTestDeck(size = 30, seed = 0) {
 }
 
 /**
- * 卡池里所有能进牌库的卡：非令牌、且没有阵营。
+ * 公共牌库排除白板、令牌和阵营专属卡。
  * 带阵营的是「超能力」（作者 2026-10-03），只能靠阵营系统抽到，不进普通牌库。
  */
-export const DECKABLE_CARDS = AUTHOR_CARDS.filter((c) => !c.token && !c.faction);
+export const DECKABLE_CARDS = TEST_CARDS.filter((c) => !c.legacy && !c.token && !c.faction);
 
 /** 所有令牌卡（只能被召唤） */
 export const TOKEN_CARDS = AUTHOR_CARDS.filter((c) => c.token);

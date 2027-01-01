@@ -212,12 +212,13 @@ function* resolveTargetsInner(state, ctx, selector) {
      * 拿不到目标就返回空数组，子动作自然整段跳过。
      */
     case 'compoundTarget': {
+      if (selector.unitOnly && ctx.chosenTargetIsKing) return [];
       if (ctx.chosenTargetIsKing) {
         return ctx.chosenTargetKingSide === undefined ? [] : [asKing(ctx.chosenTargetKingSide)];
       }
       if (ctx.chosenTargetUid == null) return [];
       const picked = allUnits(state).find((u) => u.uid === ctx.chosenTargetUid);
-      return picked && !picked.removed ? [asUnit(picked)] : [];
+      return picked && !picked.removed && matchesTargetFilter(picked, selector.filter, filterCtx(state, source)) ? [asUnit(picked)] : [];
     }
 
     case 'chosenEnemyUnit':
@@ -235,7 +236,7 @@ function* resolveTargetsInner(state, ctx, selector) {
       // 界面/AI 的 bug 不会让非法目标生效。
       if (ctx.chosenTargetUid != null) {
         const picked = allUnits(state).find((u) => u.uid === ctx.chosenTargetUid);
-        if (!picked) return [];
+        if (!picked || (!anySide && picked.side !== wantSide)) return [];
         if (!matchesTargetFilter(picked, selector.filter, filterCtx(state, source))) return [];
         // 「另一个单位」（人性の爱第二问）：重复选同一个不算数
         if (selector.excludeUid != null && picked.uid === selector.excludeUid) return [];
@@ -298,7 +299,7 @@ function* resolveTargetsInner(state, ctx, selector) {
       }
       if (ctx.chosenTargetUid != null) {
         const picked = allUnits(state).find((u) => u.uid === ctx.chosenTargetUid);
-        if (!picked) return [];
+        if (!picked || picked.side !== foe) return [];
         if (!matchesTargetFilter(picked, selector.filter, filterCtx(state, source))) return [];
         return [asUnit(picked)];
       }

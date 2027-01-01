@@ -1,0 +1,98 @@
+<!doctype html>
+<html lang="zh-CN">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
+<meta name="theme-color" content="#230907">
+<title>王座交锋 · 四路卡牌对战</title>
+<link rel="icon" href="launcher.png">
+<style>
+*{box-sizing:border-box}
+html,body{background:#180807;margin:0;height:100%;overflow:hidden}
+body{display:grid;place-items:center;background:radial-gradient(ellipse,#561b17,#180807 78%);color:#ffe6ad;font-family:"Noto Serif SC","Songti SC",serif}
+main{position:relative;width:min(100vw,56.25vh);width:min(100vw,56.25dvh);aspect-ratio:9/16;box-shadow:0 0 64px #100403;background:#400d0d url(cover.webp) center/100% 100% no-repeat}
+footer{position:absolute;inset:76% 6% 5%;display:flex;align-items:center;flex-direction:column;justify-content:space-evenly;font-size:clamp(12px,min(3.8vw,2.1vh),20px)}
+button{line-height:1.2;font-family:inherit;font-weight:700;font-size:1.42em;letter-spacing:.12em;color:#452006;width:76%;min-height:40%;cursor:pointer;background:linear-gradient(#fff0bb,#e8ad52);border:3px double #663418;box-shadow:0 0 0 1px #edc376,0 4px 9px #18040480;border-radius:4px}
+button:active{transform:translateY(2px)}
+button:disabled{font-size:1em;letter-spacing:0}
+nav{display:flex;justify-content:space-evenly;width:100%;align-items:center}
+a{color:inherit;text-decoration:none;padding:.5em .25em;text-shadow:0 1px 2px #260703}
+a:hover{text-decoration:underline}
+#status{font-size:.88em;margin:0;text-align:center}
+canvas{position:fixed;inset:0;margin:auto;outline:none;touch-action:none;visibility:hidden}
+.play canvas{visibility:visible}
+.play main{display:none}
+</style>
+<canvas id="canvas" tabindex="0" aria-label="王座交锋游戏"></canvas>
+<main>
+<footer>
+<button id="start">进入游戏</button>
+<p id="status" role="status"></p>
+<nav><a href="https://github.com/0Estee/ka_pai/releases/download/v0.85.0/ka-pai-0.85.0-battle-report.apk">安卓下载</a><a href="/classic">旧网页版</a><a href="https://github.com/0Estee/ka_pai">源码</a></nav>
+</footer>
+</main>
+<script src="game.js"></script>
+<script>
+const files=__MANIFEST__;
+const button=document.querySelector('#start'), info=document.querySelector('#status'), canvas=document.querySelector('canvas');
+const total=Object.values(files).flatMap(f=>f.parts).reduce((sum,p)=>sum+p.size,0);
+info.textContent='0.85.0 · 首次加载约 '+Math.ceil(total/1048576)+' MB';
+const nativeFetch=window.fetch.bind(window);
+let loaded=0;
+async function unpack(name) {
+  const file=files[name];
+  const target=new Uint8Array(file.size);
+  let offset=0;
+  for(const part of file.parts){
+    const response=await nativeFetch(part.src);
+    if(!response.ok) throw Error(part.src+' '+response.status);
+    const reader=response.body.pipeThrough(new DecompressionStream('gzip')).getReader();
+    while(true){
+      const {done,value}=await reader.read();
+      if(done)break;
+      target.set(value,offset);
+      offset+=value.length;
+    }
+    loaded+=part.size;
+    button.textContent='正在加载 '+Math.trunc(loaded*100/total)+'%';
+  }
+  if(offset!==file.size)throw Error('Incomplete '+name);
+  return new Response(target,{headers:{'Content-Type':name.endsWith('.wasm')?'application/wasm':'application/octet-stream'}});
+}
+function fit(){
+  const w=Math.min(innerWidth,Math.ceil(innerHeight*0.625));
+  const ratio=Math.min(devicePixelRatio,2);
+  canvas.style.width=w+'px';
+  canvas.style.height=innerHeight+'px';
+  canvas.width=Math.round(w*ratio);
+  canvas.height=Math.round(innerHeight*ratio);
+}
+function failed(error){
+  document.body.classList.remove('play');
+  console.error(error);
+  info.textContent='加载失败，请重试或使用旧网页版';
+  button.textContent='重新加载';
+  button.disabled=false;
+  button.onclick=()=>location.reload();
+}
+button.onclick=async()=>{
+  button.disabled=true;
+  button.textContent='正在加载…';
+  try {
+    if(!window.DecompressionStream||!Engine.isWebGLAvailable(2)){
+      info.textContent='请用支持 WebGL 2 的新版浏览器打开';
+      button.textContent='当前浏览器不支持';
+      return;
+    }
+    fit();
+    window.addEventListener('resize',fit);
+    const engine=new Engine({canvas,executable:'game',canvasResizePolicy:0,focusCanvas:true,
+      onExit:()=>location.reload(),onPrintError:console.error});
+    window.fetch=(file,...args)=>Object.hasOwn(files,file)?unpack(file):nativeFetch(file,...args);
+    await engine.startGame();
+    document.body.classList.add('play');
+    canvas.focus();
+  } catch(error){failed(error)}
+  finally {window.fetch=nativeFetch}
+};
+</script>
+</html>

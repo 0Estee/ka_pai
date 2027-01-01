@@ -324,10 +324,11 @@ check('数值干净：强化/伤害/治疗不会留下浮点尾巴', () => {
   if (str.length > 6) throw new Error('生命显示成了长串小数：' + str);
 });
 
-check('白板测试卡不再出现在玩家可见的地方（工坊 / 牌库）', () => {
-  // 作者 2026-10-18：白板测试卡没删干净。它们仍是引擎自检与老回放的依赖，
-  // 所以留在 cardLib 里，但必须打上 legacy 并把工坊与牌库都排除掉。
-  const demoIds = ['W01','W02','W03','W04','W05','K01','K04','K07','E01'];
+check('旧卡仅排除四张白板，其他旧卡进入工坊与公共牌库', () => {
+  const demoIds = ['W01', 'W02', 'W03', 'W04'];
+  const restored = Object.keys(lib).filter(id => /^[WKE]/.test(id) && !demoIds.includes(id));
+  const pool = api.buildTestDeck(Object.keys(lib).length, 1);
+  if (restored.length !== 19) throw new Error('旧卡数量异常');
   for (const id of demoIds) {
     if (!lib[id]) throw new Error('白板卡 ' + id + ' 应该还在 cardLib 里（自检/老回放要用）');
     if (!lib[id].legacy) throw new Error('白板卡 ' + id + ' 没有 legacy 标记');
@@ -343,6 +344,9 @@ check('白板测试卡不再出现在玩家可见的地方（工坊 / 牌库）'
   const p = api.__profile();
   const w = api.workshopCards(lib, p, 'initial');
   const all = w.groups.reduce((acc, g) => acc.concat(g.cards), []);
+  for (const id of restored) {
+    if (!pool.includes(id) || !all.some(c => c.id === id)) throw new Error('工坊或牌库缺少 ' + id);
+  }
   const leaked = all.filter((c) => demoIds.indexOf(c.id) >= 0);
   if (leaked.length) throw new Error('工坊里还能看到白板卡：' + leaked.map((c) => c.id).join(','));
 });

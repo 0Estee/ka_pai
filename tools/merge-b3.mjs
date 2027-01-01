@@ -85,6 +85,22 @@ if (problems.length) {
   process.exit(1);
 }
 
+// 这些早期锦囊每张只有一个指定对象。条件仅约束后续效果，不能变成出牌门槛。
+// 其余多目标（敌友各一、决斗、相邻线路）沿用明确写出的选择器。
+const singleTarget = new Set(['U32','U33','U143','U155','U206','U209','U323','U326','U330','U334','U387']);
+for (const card of all) {
+  if (!singleTarget.has(card.id) || card.actions[0].op === 'compound') continue;
+  const target = card.actions[0].target;
+  const actions = card.actions.map(({ target: sel, ...effect }) => ({
+    ...effect, target: {
+      kind: 'compoundTarget',
+      ...(sel.kind === 'chosenEnemyUnit' && target.kind === 'chosenEnemyTarget' && { unitOnly: true }),
+      ...(sel.filter && { filter: sel.filter }),
+    },
+  }));
+  card.actions = [{ op: 'compound', target, actions }];
+}
+
 const body = all.map((c) => '  ' + JSON.stringify(c, null, 2).split('\n').join('\n  ')).join(',\n');
 
 const out = `/**

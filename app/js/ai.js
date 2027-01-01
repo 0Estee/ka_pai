@@ -55,6 +55,17 @@ const kwX = (unit, id) => {
  *   「预判 + 额外优势」，而不是只靠预判。
  */
 const BASE = {
+  /**
+   * defense —— 「防守意识」（单位生命在选目标时的权重系数）。
+   *
+   * ⚠ 2026-11-07 修复：这个键**从来没写进 BASE / 任何难度表**，
+   *   bestSpellTarget 里的 `u.hp * 0.4 * P.defense` 因此一直是 NaN，
+   *   `scored[0].score > 0` 恒为假 ⇒ **AI 从来没自己挑过锦囊目标**，
+   *   一律把空 opts 交给引擎兜底（引擎取「血最少的合法目标」）。
+   *   证据：tools/parity 的 JS↔GDScript 对拍里，JS 侧所有指定单体目标的锦囊
+   *   都是 opts={}。补上 1.0（旧注释里「defense 调高到 1.6 反而更弱」即以此值为基准）。
+   */
+  defense: 1.0,
   wHp: 0.7,
   wFront: 2.0,
   wBlockUrgent: 5.0,
@@ -479,6 +490,11 @@ function scoreUnitPlacement(state, side, def, lane, row, P) {
 
 // ── 锦囊目标选择 ──────────────────────────────────────────
 
+// 每张复合锦囊共用一个目标，但所有子效果都应参与出牌评分。
+function spellEffects(def) {
+  return (def.actions || []).flatMap(a => a.op === 'compound' ? (a.actions || []) : [a]);
+}
+
 /**
  * 选出这张锦囊的最佳目标。
  *   返回 string(uid) → 需要指定单位目标
@@ -501,11 +517,12 @@ function bestSpellTarget(state, side, def, P) {
   const foe = 1 - side;
 
   // 「杀单位」类效果：优先挑能杀掉的最大威胁
-  const wantsDestroy = actions.some((a) => a.op === 'destroy');
+  const effects = spellEffects(def);
+  const wantsDestroy = effects.some((a) => a.op === 'destroy');
   // 「伤害」类效果
-  const damageAmount = actions.find((a) => a.op === 'damage')?.amount ?? 0;
-  const wantsHeal = actions.some((a) => a.op === 'heal');
-  const wantsSacrifice = actions.some((a) => a.op === 'sacrifice');
+  const damageAmount = effects.find((a) => a.op === 'damage')?.amount ?? 0;
+  const wantsHeal = effects.some((a) => a.op === 'heal');
+  const wantsSacrifice = effects.some((a) => a.op === 'sacrifice');
 
   if (spec.kind === 'chosenEnemyUnit' || spec.kind === 'chosenEnemyFront' || spec.kind === 'chosenEnemyTarget') {
     const allowKing = spec.kind === 'chosenEnemyTarget' && spec.allowKing !== false;
@@ -591,7 +608,7 @@ function scoreSpell(state, side, def, target, P) {
   // 否则 a.amount 是对象、参与算术会变成 NaN，整张牌的评分直接坏掉。
   const amt = (a) => (typeof a.amount === 'number' ? a.amount : 2);
 
-  for (const a of def.actions || []) {
+  for (const a of spellEffects(def)) {
     switch (a.op) {
       case 'damage': {
         score += amt(a) * 0.85;
