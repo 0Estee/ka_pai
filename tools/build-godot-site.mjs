@@ -84,11 +84,8 @@ copy('godot/assets/ui/royal/coin_crown.webp',out+'/coin_crown.webp');
 copy('godot/assets/ui/royal/launcher.png',out+'/launcher.png');
 copy(license,out+'/OFL.txt');
 const manifest = {};
-for (const ext of ['wasm','pck']) {
-  const name = 'game.'+ext;
-  const file = fs.readFileSync(work+'/'+name);
+function pack(ext, file, step) {
   const parts = [];
-  const step = 8*1024*1024;
   for (let i=0;i<file.length;i+=step) {
     const data = gzipSync(file.subarray(i,i+step),{level:9});
     const hash = createHash('sha256').update(data).digest('hex').slice(0,20);
@@ -96,7 +93,14 @@ for (const ext of ['wasm','pck']) {
     fs.writeFileSync(out+'/'+src,data);
     parts.push({src,size:data.length});
   }
-  manifest[name]={size:file.length,chunkSize:step,parts};
+  return {size:file.length,chunkSize:step,parts};
+}
+for (const ext of ['wasm','pck']) {
+  const name = 'game.'+ext;
+  const file = fs.readFileSync(work+'/'+name);
+  // Keep already open 0.85.0 pages working during the transition.
+  pack(ext,file,8*1024*1024);
+  manifest[name]=pack(ext,file,(ext==='wasm'?2:1)*1024*1024);
 }
 for (const ext of ['js','audio.worklet.js','audio.position.worklet.js']) {
   copy(work+'/game.'+ext,out+'/game.'+ext);

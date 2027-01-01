@@ -131,56 +131,118 @@ const total=Object.values(files).flatMap(f=>f.parts).reduce((sum,p)=>sum+p.size,
 const meter=document.querySelector('#meter');
 info.textContent='网页首次加载约 '+Math.ceil(total/1048576)+' MB　 ·　 APK 170 MB';
 const nativeFetch=window.fetch.bind(window);
+const buffers=new Map();
+const complete=new Set();
 const progress=new Map();
+const retrying=new Set();
+const idleMs=15000;
 function updateProgress(part,bytes){
-  progress.set(part.src,bytes);
+  progress.set(part,bytes);
   const loaded=[...progress.values()].reduce((a,b)=>a+b,0);
   meter.firstElementChild.style.width=(100*loaded/total)+'%';
-  const mb=(loaded/1048576).toFixed(1);
-  button.textContent=loaded===total?'正在启动…':'正在加载 '+Math.trunc(loaded*100/total)+'%';
-  info.textContent=mb+' / '+(total/1048576).toFixed(1)+' MB';
+  button.textContent='正在加载 '+Math.min(99,Math.trunc(loaded*100/total))+'%';
+  info.textContent=(loaded/1048576).toFixed(1)+' / '+(total/1048576).toFixed(1)+' MB'+
+    (retrying.size?' · 正在重连…':'');
 }
 async function loadPart(part,target){
   for(let attempt=0;attempt<3;attempt++){
-    let bytes=0,offset=0;
+    let bytes=0,offset=0,timer;
+    const controller=new AbortController();
+    // Time out only silence. Slow connections can take minutes while still making progress.
+    function arm(){
+      clearTimeout(timer);
+      timer=setTimeout(()=>controller.abort(),idleMs);
+    }
     try{
-      const response=await nativeFetch(part.src);
-      if(!response.ok)throw Error(part.src+' '+response.status);
+      arm();
+      const response=await nativeFetch(part.src,{
+        signal:controller.signal, cache:attempt?'reload':'force-cache'
+      });
+      if(!response.ok||response.headers.get('content-type')?.includes('text/html')){
+        await response.body?.cancel();
+        throw Error(part.src+' HTTP '+response.status);
+      }
       const stream=response.body.pipeThrough(new TransformStream({
-        transform(chunk,controller){
+        transform(chunk,sink){
+          arm();
+          retrying.delete(part);
           bytes+=chunk.length;
+          if(bytes>part.size)throw Error('Oversized '+part.src);
           updateProgress(part,bytes);
-          controller.enqueue(chunk);
+          sink.enqueue(chunk);
         }
       })).pipeThrough(new DecompressionStream('gzip'));
       const reader=stream.getReader();
       while(true){
         const {done,value}=await reader.read();
         if(done)break;
+        if(offset+value.length>target.length){
+          await reader.cancel();
+          throw Error('Invalid output size '+part.src);
+        }
         target.set(value,offset);
         offset+=value.length;
       }
       if(offset!==target.length||bytes!==part.size)throw Error('Incomplete '+part.src);
+      complete.add(part);
       return;
     }catch(error){
+      controller.abort();
+      console.warn('Download failed',part.src,attempt+1,error);
+      if(attempt<2)retrying.add(part);
+      else retrying.delete(part);
+      updateProgress(part,0);
       if(attempt===2)throw error;
-      await new Promise(resolve=>setTimeout(resolve,800*(attempt+1)));
+    }finally{
+      clearTimeout(timer);
     }
+    await new Promise(resolve=>setTimeout(resolve,800*(attempt+1)));
   }
 }
-async function unpack(name){
-  const file=files[name];
-  const target=new Uint8Array(file.size);
-  let next=0;
-  async function download(){
-    while(next<file.parts.length){
-      const i=next++;
+async function downloadGame(){
+  // Verify both files before handing them to Godot. Engine retries otherwise restart whole files.
+  const queue=[];
+  for(const [name,file] of Object.entries(files)){
+    if(!buffers.has(name))buffers.set(name,new Uint8Array(file.size));
+    file.parts.forEach((part,i)=>{
+      if(complete.has(part))return;
       const start=i*file.chunkSize;
-      await loadPart(file.parts[i],target.subarray(start,start+file.chunkSize));
+      queue.push({part,target:buffers.get(name).subarray(start,start+file.chunkSize)});
+    });
+  }
+  let failure;
+  async function worker(){
+    while(!failure&&queue.length){
+      const {part,target}=queue.shift();
+      try{await loadPart(part,target)}
+      catch(error){failure=error}
     }
   }
-  await Promise.all([download(),download(),download()]);
-  return new Response(target,{headers:{'Content-Type':name.endsWith('.wasm')?'application/wasm':'application/octet-stream'}});
+  // Wait for every active writer before enabling manual retry.
+  await Promise.all(Array.from({length:4},worker));
+  if(failure)throw failure;
+}
+async function launch(){
+  let timer;
+  try{
+    const engine=new Engine({canvas,executable:'game',canvasResizePolicy:0,focusCanvas:true,
+      onExit:()=>location.reload(),onPrintError:console.error});
+    window.fetch=(file,...args)=>{
+      if(!buffers.has(file))return nativeFetch(file,...args);
+      const type=file.endsWith('.wasm')?'application/wasm':'application/octet-stream';
+      const response=new Response(buffers.get(file),{headers:{'Content-Type':type}});
+      buffers.delete(file);
+      return Promise.resolve(response);
+    };
+    const timeout=new Promise((_,reject)=>{
+      timer=setTimeout(()=>reject(Error('Engine start timed out')),90000);
+    });
+    await Promise.race([engine.startGame(),timeout]);
+  }finally{
+    clearTimeout(timer);
+    window.fetch=nativeFetch;
+    buffers.clear();
+  }
 }
 function fit(){
   const w=Math.min(innerWidth,Math.ceil(innerHeight*0.625));
@@ -190,36 +252,43 @@ function fit(){
   canvas.width=Math.round(w*ratio);
   canvas.height=Math.round(innerHeight*ratio);
 }
-function failed(error){
-  document.body.classList.remove('play');
-  console.error(error);
-  info.textContent='加载失败，请重试或使用旧网页版';
-  button.textContent='重新加载';
-  button.disabled=false;
-  meter.hidden=true;
-  button.onclick=()=>location.reload();
-}
 button.onclick=async()=>{
   button.disabled=true;
+  if(!window.DecompressionStream||typeof Engine==='undefined'||!Engine.isWebGLAvailable(2)){
+    info.textContent='请刷新页面或使用支持 WebGL 2 的新版浏览器';
+    button.textContent='重新加载';
+    button.disabled=false;
+    button.onclick=()=>location.reload();
+    return;
+  }
   meter.hidden=false;
   button.textContent='正在加载…';
-  try {
-    if(!window.DecompressionStream||!Engine.isWebGLAvailable(2)){
-      meter.hidden=true;
-      info.textContent='请用支持 WebGL 2 的新版浏览器打开';
-      button.textContent='当前浏览器不支持';
-      return;
-    }
+  info.textContent='正在连接…';
+  try{
+    await downloadGame();
+  }catch(error){
+    console.error(error);
+    info.textContent='下载中断，已保留 '+complete.size+' 个资源包';
+    button.textContent='继续下载';
+    button.disabled=false;
+    return;
+  }
+  button.textContent='正在启动…';
+  info.textContent='资源已就绪，正在启动游戏';
+  try{
     fit();
     window.addEventListener('resize',fit);
-    const engine=new Engine({canvas,executable:'game',canvasResizePolicy:0,focusCanvas:true,
-      onExit:()=>location.reload(),onPrintError:console.error});
-    window.fetch=(file,...args)=>Object.hasOwn(files,file)?unpack(file):nativeFetch(file,...args);
-    await engine.startGame();
+    await launch();
     document.body.classList.add('play');
     canvas.focus();
-  } catch(error){failed(error)}
-  finally {window.fetch=nativeFetch}
+  }catch(error){
+    console.error(error);
+    info.textContent='启动失败，请刷新重试或使用旧网页版';
+    button.textContent='重新加载';
+    button.disabled=false;
+    meter.hidden=true;
+    button.onclick=()=>location.reload();
+  }
 };
 </script>
 </html>
