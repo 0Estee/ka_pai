@@ -136,6 +136,7 @@ const complete=new Set();
 const progress=new Map();
 const retrying=new Set();
 const idleMs=15000;
+let parallelism=4;
 function updateProgress(part,bytes){
   progress.set(part,bytes);
   const loaded=[...progress.values()].reduce((a,b)=>a+b,0);
@@ -144,19 +145,20 @@ function updateProgress(part,bytes){
   info.textContent=(loaded/1048576).toFixed(1)+' / '+(total/1048576).toFixed(1)+' MB'+
     (retrying.size?' · 正在重连…':'');
 }
-async function loadPart(part,target){
-  for(let attempt=0;attempt<3;attempt++){
+async function loadPart(part,target,soloRetry=false){
+  const attempts=soloRetry?1:3;
+  for(let attempt=0;attempt<attempts;attempt++){
     let bytes=0,offset=0,timer;
     const controller=new AbortController();
     // Time out only silence. Slow connections can take minutes while still making progress.
     function arm(){
       clearTimeout(timer);
-      timer=setTimeout(()=>controller.abort(),idleMs);
+      timer=setTimeout(()=>controller.abort(),idleMs*(soloRetry?3:attempt+1));
     }
     try{
       arm();
       const response=await nativeFetch(part.src,{
-        signal:controller.signal, cache:attempt?'reload':'force-cache'
+        signal:controller.signal, cache:attempt||soloRetry?'reload':'force-cache'
       });
       if(!response.ok||response.headers.get('content-type')?.includes('text/html')){
         await response.body?.cancel();
@@ -189,10 +191,11 @@ async function loadPart(part,target){
     }catch(error){
       controller.abort();
       console.warn('Download failed',part.src,attempt+1,error);
-      if(attempt<2)retrying.add(part);
+      parallelism=2;
+      if(attempt+1<attempts)retrying.add(part);
       else retrying.delete(part);
       updateProgress(part,0);
-      if(attempt===2)throw error;
+      if(attempt+1===attempts)throw error;
     }finally{
       clearTimeout(timer);
     }
@@ -210,17 +213,26 @@ async function downloadGame(){
       queue.push({part,target:buffers.get(name).subarray(start,start+file.chunkSize)});
     });
   }
-  let failure;
-  async function worker(){
-    while(!failure&&queue.length){
+  const before=complete.size;
+  const failed=[];
+  async function worker(_,index){
+    while(index<parallelism&&!failed.length&&queue.length){
       const {part,target}=queue.shift();
       try{await loadPart(part,target)}
-      catch(error){failure=error}
+      catch(error){failed.push({part,target,error})}
     }
   }
-  // Wait for every active writer before enabling manual retry.
-  await Promise.all(Array.from({length:4},worker));
-  if(failure)throw failure;
+  await Promise.all(Array.from({length:parallelism},worker));
+  if(!failed.length)return;
+  if(complete.size===before)throw failed[0].error;
+  // The connection works but concurrent transfers may be starving one another.
+  // Drain the active writers first, then give each failed part the full link.
+  for(const {part,target} of failed){
+    retrying.add(part);
+    updateProgress(part,0);
+    await loadPart(part,target,true);
+  }
+  for(const {part,target} of queue)await loadPart(part,target);
 }
 async function launch(){
   let timer;

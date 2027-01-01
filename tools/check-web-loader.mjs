@@ -66,6 +66,17 @@ test('stalled headers and partial bodies retry and produce exact game files',{ti
   finally { clearTimeout(guard); }
 });
 
+test('a delayed part gets another chance after parallel requests finish',{timeout:10000},async()=>{
+  const slow=files['game.pck'].parts[0].src;
+  let failures=0;
+  const {button,received}=page(async src=>{
+    if(src===slow && failures++<3) return new Response('',{status:503});
+    return new Response(bytes(src));
+  });
+  await button.onclick();
+  checkBytes(received);
+});
+
 test('after persistent failure the next click reuses verified parts',{timeout:10000},async()=>{
   let offline = true;
   const hits = new Map();
