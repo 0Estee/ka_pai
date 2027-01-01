@@ -77,7 +77,10 @@ progressive_web_app/enabled=false
 }
 execFileSync(process.execPath,['tools/build-online.mjs'],{stdio:'inherit'});
 copy(out+'/index.html',out+'/classic.html');
-copy('godot/assets/ui/royal/cover.webp',out+'/cover.webp');
+for (const id of ['U283','U284','U390']) {
+  copy('godot/assets/card_art_redrawn/'+id+'.png',out+'/'+id+'.png');
+}
+copy('godot/assets/ui/royal/coin_crown.webp',out+'/coin_crown.webp');
 copy('godot/assets/ui/royal/launcher.png',out+'/launcher.png');
 copy(license,out+'/OFL.txt');
 const manifest = {};
@@ -99,5 +102,6 @@ for (const ext of ['js','audio.worklet.js','audio.position.worklet.js']) {
   copy(work+'/game.'+ext,out+'/game.'+ext);
 }
 const html = fs.readFileSync('cloudflare/game.html','utf8');
-fs.writeFileSync(out+'/index.html',html.replace('__MANIFEST__',JSON.stringify(manifest)));
+const fields = fs.readFileSync('cloudflare/web-fields.js','utf8');
+fs.writeFileSync(out+'/index.html',html.replace('__MANIFEST__',JSON.stringify(manifest)).replace('__FIELDS__', () => fields));
 console.log('Godot web package ready',fs.readdirSync(out).length,'entries');

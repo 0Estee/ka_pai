@@ -8,6 +8,7 @@ extends "res://scripts/ui/kp_page.gd"
 
 const CLOUD := preload("res://scripts/ui/kp_cloud.gd")
 const PROF := preload("res://scripts/ui/kp_profile.gd")
+const WEB_FIELD := preload("res://scripts/ui/kp_web_field.gd")
 
 var cloud
 var _user: LineEdit
@@ -46,6 +47,9 @@ func _build_form() -> void:
 	_srv = _field("服务器", 489, "服务器地址")
 	_srv.virtual_keyboard_type = LineEdit.KEYBOARD_TYPE_URL
 	_srv.text = cloud.base_url()
+	WEB_FIELD.attach(_user, "username", "用户名")
+	WEB_FIELD.attach(_pass, "password", "密码")
+	WEB_FIELD.attach(_srv, "url", "服务器")
 	_user.text_submitted.connect(func(_t): _pass.grab_focus())
 	_pass.text_submitted.connect(func(_t): _pass.release_focus())
 	_srv.text_submitted.connect(func(_t): _srv.release_focus())

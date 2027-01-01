@@ -15,6 +15,7 @@ const KPProfile := preload("res://scripts/ui/kp_profile.gd")
 
 ## 房号字符集：去掉 0/O、1/I 这种念不清的
 const CODE_CHARS := "ABCDEFGHJKLMNPQRSTUVWXYZ23456789"
+const WEB_FIELD := preload("res://scripts/ui/kp_web_field.gd")
 
 ## KPNet，由外壳（main.gd）创建并持有；页面只管用，不负责生命周期
 var net = null
@@ -96,10 +97,12 @@ func _fill_form() -> void:
 	if not watch_mode:
 		_nick_edit = _edit(_row(104, 152, "昵称", "对手会看到这个名字"), 62, _nick)
 		_nick_edit.max_length = 16
+		WEB_FIELD.attach(_nick_edit, "nickname", "昵称")
 	var y := 146 if watch_mode else 279
 	_code_edit = _edit(_row(y, 152, "房间号", "输入 4 至 12 位字母或数字"), 62, "")
 	_code_edit.placeholder_text = "例如 7KQ2M9" if watch_mode else "创建房间时无需填写"
 	_code_edit.max_length = 12
+	WEB_FIELD.attach(_code_edit, "room", "房间号")
 	if watch_mode:
 		_button("进入观战", Vector2(360, 88), Vector2(180, y + 190), _do_watch)
 	else:
@@ -110,18 +113,26 @@ func _fill_form() -> void:
 	var server := _row(y + 412, 140, "服务器", "默认使用游戏服务器")
 	_srv_edit = _edit(server, 58, _srv)
 	server.hide()
+	WEB_FIELD.attach(_srv_edit, "url", "服务器")
 	var toggle := R.button(body, "连接设置", Rect2(210, y + 346, 300, 60), func(): server.visible = not server.visible)
 	toggle.add_theme_color_override("font_color", R.INK)
 	toggle.add_theme_constant_override("outline_size", 0)
+
+
+func _room_code() -> String:
+	var code := _code_edit.text.strip_edges().to_upper() if is_instance_valid(_code_edit) else ""
+	if RegEx.create_from_string("^[A-Z0-9]{4,12}$").search(code) == null:
+		_say("请输入 4 至 12 位字母或数字房号", U.BAD)
+		return ""
+	return code
 
 
 func _do_watch() -> void:
 	if net == null:
 		_say("连接暂不可用，请返回重试", U.BAD)
 		return
-	var code := _code_edit.text.strip_edges().to_upper() if is_instance_valid(_code_edit) else ""
-	if code.length() < 4:
-		_say("房间号至少 4 位", U.BAD)
+	var code := _room_code()
+	if code.is_empty():
 		return
 	_srv = _srv_edit.text.strip_edges() if is_instance_valid(_srv_edit) else ""
 	_code = code
@@ -252,11 +263,8 @@ func _do_join() -> void:
 	if net == null:
 		_say("连接暂不可用，请返回重试", U.BAD)
 		return
-	var code := ""
-	if _code_edit != null and is_instance_valid(_code_edit):
-		code = _code_edit.text.strip_edges().to_upper()
-	if code.length() < 4:
-		_say("房号至少 4 位，找房主要一下", U.BAD)
+	var code := _room_code()
+	if code.is_empty():
 		return
 	_nick = _nick_text()
 	_code = code

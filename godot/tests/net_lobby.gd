@@ -57,7 +57,12 @@ func _initialize() -> void:
 	gp._fit()
 	gp._nick_edit.text = "乙"
 	gp._srv_edit.text = base
-	gp._code_edit.text = str(hp._code)
+	gp._code_edit.text = "ABC?"
+	gp._do_join()
+	_check(gp._view == "form", "房号带特殊字符时留在表单")
+	gp._code_edit.text = "a7bz"
+	_check(gp._room_code() == "A7BZ", "字母数字混合房号统一转大写")
+	gp._code_edit.text = str(hp._code).to_lower()
 	gp._do_join()
 	await _frames(6)
 	_check(gp._view == "lobby", "加入房间后也切到房间视图")
